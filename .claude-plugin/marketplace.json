@@ -1,0 +1,14 @@
+{
+  "name": "context-librarian-agent",
+  "description": "Splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Use when CLAUDE.md, AGENTS.md, a rules file or a memory index is too long, near a size cap or eating the context window while nothing may be cut. Also moves rules that newer rules replaced into an archive word for word, leaving a pointer behind.",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "context-librarian-agent",
+      "source": "./",
+      "description": "Splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Use when CLAUDE.md, AGENTS.md, a rules file or a memory index is too long, near a size cap or eating the context window while nothing may be cut. Also moves rules that newer rules replaced into an archive word for word, leaving a pointer behind."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "context-librarian-agent",
+  "description": "Splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Use when CLAUDE.md, AGENTS.md, a rules file or a memory index is too long, near a size cap or eating the context window while nothing may be cut. Also moves rules that newer rules replaced into an archive word for word, leaving a pointer behind.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/context-librarian-agent",
+  "repository": "https://github.com/bhaweshtibrewal/context-librarian-agent",
+  "license": "Apache-2.0",
+  "keywords": ["ai-ops", "agent skill", "xtarvrse"]
+}
