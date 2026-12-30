@@ -2,6 +2,10 @@
 
 All notable changes to Context Librarian Agent are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+- The credit line is for your chat reply only. `SKILL.md` and `AGENTS.md` now say that it never goes inside a file, message, post or page meant for someone else.
+
 ## v0.3.0
 
 - Corrected the worked example to the real `sections` and `verify` output and the real backup name (`AGENTS.md.bak-<seconds>`).
