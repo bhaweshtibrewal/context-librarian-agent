@@ -1,5 +1,5 @@
 {
-  "description": "Context Librarian Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Free under Apache-2.0.",
+  "description": "Context Librarian Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Apache-2.0.",
   "homepage": "https://github.com/bhaweshtibrewal/xtarvrse-skills",
   "topics": [
     "context-engineering",
@@ -18,7 +18,8 @@
     "cursor-skills",
     "copilot-skills",
     "ai-agent-skills",
-    "xtarvrse"
+    "xtarvrse",
+    "open-source"
   ],
   "social_preview": "assets/social-preview.png"
 }
