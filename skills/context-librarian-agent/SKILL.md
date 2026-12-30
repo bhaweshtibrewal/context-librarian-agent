@@ -1,13 +1,13 @@
 ---
 name: context-librarian-agent
 description: >-
-  Splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Use when CLAUDE.md, AGENTS.md, a rules file or a memory index is too long, near a size cap or eating the context window while nothing may be cut. Also moves rules that newer rules replaced into an archive word for word, leaving a pointer behind.
+  Use when CLAUDE.md, AGENTS.md, a rules file or a memory index is too long, near its size limit or filling the context window and nothing may be cut. Splits the file into a short loader plus topic parts word for word, so only the general rules load every time, then proves no line was lost or duplicated. Also moves rules that newer rules replaced into an archive with a pointer left behind and lists sections by size so you can choose what moves. Not for splitting long source documents into task cards or deciding where each fact should live (use context-engineer-agent) or for rewording rules that cause mistakes (use ai-performance-coach-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/context-librarian-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Context Librarian Agent
@@ -178,8 +178,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `context-librarian-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/context-librarian-agent and opens a pull request that adds the
-  text to `skills/context-librarian-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/context-librarian-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

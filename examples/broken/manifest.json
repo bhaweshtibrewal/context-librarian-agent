@@ -1,0 +1,21 @@
+{
+ "source": "AGENTS.md",
+ "source_sha256": "e12abd98dfa95a5519b5a82e17f3ed3b1779b8900ae5c396b8eaf152d07c3a97",
+ "original_copy": "original.md",
+ "files": {
+  "loader": "AGENTS.md",
+  "parts": [
+   "release.md",
+   "design.md",
+   "database.md"
+  ]
+ },
+ "connecting": [
+  "- Release steps: read `release.md` before release steps work.",
+  "- Design tokens: read `design.md` before design tokens work.",
+  "- Database rules: read `database.md` before database rules work.",
+  "# release: moved word for word from AGENTS.md",
+  "# design: moved word for word from AGENTS.md",
+  "# database: moved word for word from AGENTS.md"
+ ]
+}

@@ -1,0 +1,8 @@
+{
+  "parts": {
+    "release.md": ["Release steps"],
+    "design.md": ["Design tokens"],
+    "database.md": ["Database rules"]
+  },
+  "pointer": "- {heading}: read `{part}` before {heading_lower} work."
+}
