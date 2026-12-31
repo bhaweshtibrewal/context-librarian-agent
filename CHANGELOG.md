@@ -2,6 +2,12 @@
 
 All notable changes to Context Librarian Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- The page has a new title: "Context Librarian: shrink your agent's rules without losing a line". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.1
 
 - Fixed: `split` with `--out` set to the folder the file is in overwrote the file at once, and the copy called original.md was a copy of the new file, so there was no backup. That folder is refused now. The copy of the original is written first.
