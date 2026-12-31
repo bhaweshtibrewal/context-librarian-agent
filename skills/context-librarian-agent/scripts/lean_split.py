@@ -13,7 +13,10 @@ Subcommands:
 PLAN is JSON: {"parts": {"tools.md": ["Heading one", "Heading two"]},
                "pointer": "- {heading}: now lives in `{part}` (moved verbatim). Open it before {heading_lower} work."}
 Headings are matched by their text after "## ". Part paths are relative to the source file's folder.
-Standard library only. Nothing is ever trimmed: a line is either kept, moved or declared as connecting.
+Standard library only. Nothing is ever trimmed: a line is either kept, moved or declared as connecting. Line ends stay as
+they are.
+What verify does not see: the order of the lines, blank lines and whether a pointer sends the reader to the right part.
+Exit codes: 0 done, 1 verify failed, 2 refused or nothing could be read.
 """
 import argparse
 import hashlib
@@ -28,16 +31,34 @@ from pathlib import Path
 DEFAULT_POINTER = "- {heading}: now lives in `{part}` (moved verbatim)."
 
 
+class Refused(Exception):
+    pass
+
+
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def read_lines(path):
-    text = Path(path).read_text(encoding="utf-8")
+    with open(path, encoding="utf-8", newline="") as fh:
+        text = fh.read()
     lines = text.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
     return lines
+
+
+def write_text(path, text):
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
+
+
+def safe_part(part):
+    """A part name that stays below its folder. A name with .., a drive or a leading slash is refused."""
+    text = str(part).replace("\\", "/")
+    if not text.strip() or text.startswith(("/", "~")) or ":" in text or ".." in text.split("/") or text.endswith("/"):
+        raise Refused(f"part path must stay inside the folder, without .. or a leading slash: {part}")
+    return str(Path(text))
 
 
 def sections(lines):
@@ -61,6 +82,8 @@ def nonblank(lines):
 
 def cmd_sections(args):
     lines = read_lines(args.file)
+    if not any(line.strip() for line in lines):
+        raise Refused(f"{args.file} is empty: nothing to list")
     pre, secs = sections(lines)
     total = sum(len(line) + 1 for line in lines)
     print(f"file: {total} chars, {len(lines)} lines, {len(secs)} sections, preamble {pre} lines")
@@ -75,8 +98,20 @@ def cmd_sections(args):
 def cmd_split(args):
     src = Path(args.file).resolve()
     plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
+    if not isinstance(plan, dict) or not isinstance(plan.get("parts"), dict) or not any(plan["parts"].values()):
+        raise Refused(f"the plan {args.plan} names no heading to move")
+    for part, heads in plan["parts"].items():
+        if not isinstance(heads, list) or not heads:
+            raise Refused(f"the plan needs a list of headings for {part}")
     pointer = plan.get("pointer", DEFAULT_POINTER)
+    try:
+        sample = pointer.format(heading="x", heading_lower="x", part="x")
+    except (KeyError, IndexError, ValueError, AttributeError) as exc:
+        raise Refused(f"the pointer text of the plan cannot be used ({exc}): only {{heading}}, {{heading_lower}} and {{part}} work")
+    if not sample.strip() or "\n" in sample:
+        raise Refused("the pointer text of the plan must be one line that is not empty")
     lines = read_lines(src)
+    end_mark = "\r" if sum(line.endswith("\r") for line in lines) * 2 > len(lines) else ""
     _, secs = sections(lines)
     by_text = {}
     for text, start, end in secs:
@@ -93,7 +128,25 @@ def cmd_split(args):
                 return 2
             where[h] = part
     out = Path(args.out)
+    if out.resolve() == src.parent:
+        raise Refused("--out must be another folder than the one the file is in: the staged copy would overwrite the file")
+    names = {src.name.lower(), "original.md", "manifest.json"}
+    for part in plan["parts"]:
+        low = safe_part(part).lower()
+        if low in names:
+            raise Refused(f"part name is used twice or is reserved: {part}")
+        names.add(low)
+    here = [out / src.name, out / "original.md", out / "manifest.json"] + [out / safe_part(p) for p in plan["parts"]]
+    inputs = {src, Path(args.plan).resolve()}
+    for dest in here:
+        if dest.resolve() in inputs:
+            raise Refused(f"--out would overwrite {dest}")
+    if not (out / "manifest.json").exists():
+        taken = [str(d) for d in here if d.exists()]
+        if taken:
+            raise Refused("--out holds files that are no earlier split: " + ", ".join(taken))
     out.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, out / "original.md")  # first the copy, then everything else
     loader, parts, connecting = [], {p: [] for p in plan.get("parts", {})}, []
     i = 0
     starts = {start: (text, end) for text, start, end in secs}
@@ -101,7 +154,7 @@ def cmd_split(args):
         if i in starts and starts[i][0] in where:
             text, end = starts[i]
             part = where[text]
-            line = pointer.format(heading=text, heading_lower=text.lower(), part=part)
+            line = pointer.format(heading=text, heading_lower=text.lower(), part=part) + end_mark
             loader.append(line)
             connecting.append(line)
             parts[part].extend(lines[i:end])
@@ -110,17 +163,16 @@ def cmd_split(args):
             loader.append(lines[i])
             i += 1
     files = {"loader": src.name, "parts": []}
-    (out / src.name).write_text("\n".join(loader) + "\n", encoding="utf-8")
+    write_text(out / src.name, "\n".join(loader) + "\n")
     for part, body in parts.items():
-        title = f"# {Path(part).stem}: moved word for word from {src.name}"
+        title = f"# {Path(part).stem}: moved word for word from {src.name}" + end_mark
         connecting.append(title)
         dest = out / part
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text("\n".join([title, ""] + body) + "\n", encoding="utf-8")
+        write_text(dest, "\n".join([title, end_mark] + body) + "\n")
         files["parts"].append(part)
     manifest = {"source": str(src), "source_sha256": sha(src), "original_copy": "original.md",
                 "files": files, "connecting": connecting}
-    shutil.copy2(src, out / "original.md")
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     before = sum(len(x) + 1 for x in lines)
     after = sum(len(x) + 1 for x in loader)
@@ -131,7 +183,14 @@ def cmd_split(args):
 
 def load_manifest(path):
     path = Path(path)
-    return json.loads(path.read_text(encoding="utf-8")), path.parent
+    m = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        for part in m["files"]["parts"] + [m["files"]["loader"], m["original_copy"]]:
+            safe_part(part)
+        m["source"], m["source_sha256"], m["connecting"]
+    except (KeyError, TypeError):
+        raise Refused(f"{path} is not a manifest of this script")
+    return m, path.parent
 
 
 def verify_counts(original_files, new_files, connecting):
@@ -151,7 +210,13 @@ def verify_counts(original_files, new_files, connecting):
 def cmd_verify(args):
     m, base = load_manifest(args.manifest)
     news = [base / m["files"]["loader"]] + [base / p for p in m["files"]["parts"]]
+    if sha(base / m["original_copy"]) != m["source_sha256"]:
+        print(f"{m['original_copy']} is not the file that was split: its content changed")
+        print("FAIL")
+        return 1
     r = verify_counts([base / m["original_copy"]], news, m["connecting"])
+    if not r["original"]:
+        raise Refused(f"{m['original_copy']} is empty: nothing was compared")
     print(f"original {r['original']} non-blank lines -> new {r['new']}; connecting {len(m['connecting'])}; "
           f"missing {sum(r['missing'].values())}; extra or duplicated {sum(r['extra'].values())}; "
           f"declared but not found {sum(r['not_found'].values())}")
@@ -184,10 +249,10 @@ def cmd_apply(args):
         return 0
     backup = src.with_name(src.name + ".bak-" + str(int(time.time())))
     shutil.copy2(src, backup)
-    for staged, dest in targets:
+    for staged, dest in targets[1:] + targets[:1]:  # the parts first: the real file changes only when they are all there
         dest.parent.mkdir(parents=True, exist_ok=True)
         # write in place so a symlinked target keeps its link
-        dest.write_text(staged.read_text(encoding="utf-8"), encoding="utf-8")
+        dest.write_bytes(staged.read_bytes())
     print(f"applied. backup: {backup.name}")
     return 0
 
@@ -257,7 +322,13 @@ def main(argv=None):
     s.add_argument("--manifest", required=True)
     s.add_argument("--yes", action="store_true")
     args = ap.parse_args(argv)
-    return {"sections": cmd_sections, "split": cmd_split, "verify": cmd_verify, "apply": cmd_apply}[args.cmd](args)
+    try:
+        return {"sections": cmd_sections, "split": cmd_split, "verify": cmd_verify, "apply": cmd_apply}[args.cmd](args)
+    except Refused as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+    except (OSError, ValueError) as exc:
+        print(f"nothing done, a file could not be read: {exc}", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

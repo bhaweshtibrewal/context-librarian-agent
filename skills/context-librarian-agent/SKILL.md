@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/context-librarian-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Context Librarian Agent
@@ -95,9 +95,11 @@ staging folder, and to the real file only on `apply`.
    needs the topic (tools, accounts, one project). Write a pointer line that says when to read the part. See
    `references/plan-format.md`.
 4. **Split to a staging folder.** `python3 S/lean_split.py split FILE --plan plan.json --out stage/`. The
-   real file is not touched. The staging folder gets the loader, the parts, a copy of the original and a manifest.
+   real file is not touched. The staging folder gets the loader, the parts, a copy of the original and a manifest. It must
+   be another folder than the one the file is in: the script refuses the file's own folder and a part path with `..`.
 5. **Verify.** `python3 S/lean_split.py verify --manifest stage/manifest.json` must print PASS: 0 missing,
-   0 extra and every declared connecting line found.
+   0 extra and every declared connecting line found. It does not see the order of the lines or whether a pointer sends the
+   reader to the right part: read the new loader once.
 6. **Show and apply.** Show the user the new loader and the part list. On their yes, run
    `apply --manifest stage/manifest.json` (dry run) then `--yes`. Apply refuses if the source changed since the
    split, re-runs verify and backs up the source first.

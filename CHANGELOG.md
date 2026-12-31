@@ -2,6 +2,16 @@
 
 All notable changes to Context Librarian Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `split` with `--out` set to the folder the file is in overwrote the file at once, and the copy called original.md was a copy of the new file, so there was no backup. That folder is refused now. The copy of the original is written first.
+- Fixed: a part path with `..` or a leading slash was written outside the output folder. It is refused, in the plan and in a manifest.
+- Fixed: `--out` overwrote files that had nothing to do with an earlier split.
+- Fixed: `apply` changed Windows line ends in the whole file and verify still said PASS. Line ends stay as they are.
+- Fixed: `apply` replaced the real file before the parts were in place. The parts are written first now.
+- Fixed: an unknown word in the pointer text, a plan without headings and a missing file ended in a crash. Each is one line and exit code 2.
+- `verify` fails when the staged copy of the original is not the file that was split.
+
 ## v0.5.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

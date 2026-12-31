@@ -127,3 +127,85 @@ def test_sections_lists_sizes():
         p.write_text(DOC, encoding="utf-8")
         rc, out = run(["sections", str(p), "--budget", "50"])
         assert rc == 0 and "4 sections" in out and "over budget" in out
+
+
+# Mistakes found on 2026-12-31: a split into the file's own folder overwrote the file and left no backup.
+def _say(argv):
+    err = io.StringIO()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+        rc = lean_split.main([str(a) for a in argv])
+    return rc, err.getvalue()
+
+
+def _doc(tmp, plan, doc=DOC):
+    src = pathlib.Path(tmp) / "NOTES.md"
+    src.write_bytes(doc if isinstance(doc, bytes) else doc.encode())
+    (pathlib.Path(tmp) / "plan.json").write_text(json.dumps(plan))
+    return src, pathlib.Path(tmp) / "plan.json"
+
+
+def test_out_in_the_folder_of_the_file_is_refused():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, plan = _doc(tmp, PLAN)
+        for out in (tmp, tmp + "/x/..", tmp + "/."):
+            rc, err = _say(["split", src, "--plan", plan, "--out", out])
+            assert rc == 2 and "another folder" in err and src.read_text() == DOC, (out, err)
+            assert not (src.parent / "original.md").exists()
+
+
+def test_out_never_overwrites_other_files():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, plan = _doc(tmp, PLAN)
+        other = src.parent / "other"
+        other.mkdir()
+        (other / "original.md").write_text("mine")
+        rc, err = _say(["split", src, "--plan", plan, "--out", other])
+        assert rc == 2 and (other / "original.md").read_text() == "mine", err
+
+
+def test_part_paths_stay_inside():
+    heads = next(iter(PLAN["parts"].values()))
+    for part in ("../../esc.md", "/tmp/esc.md", "a/../../esc.md", "..\\esc.md", "~/esc.md", "NOTES.md", "original.md", ""):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, plan = _doc(tmp, dict(PLAN, parts={part: heads}))
+            rc, err = _say(["split", src, "--plan", plan, "--out", src.parent / "stage"])
+            assert rc == 2 and "refused" in err and not (src.parent / "stage").exists(), (part, err)
+
+
+def test_apply_refuses_a_manifest_with_a_path_outside():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, stage = setup(tmp)
+        m = json.loads((stage / "manifest.json").read_text())
+        m["files"]["parts"][0] = "../esc.md"
+        (stage / "manifest.json").write_text(json.dumps(m))
+        assert _say(["apply", "--manifest", stage / "manifest.json", "--yes"])[0] == 2 and src.read_text() == DOC
+
+
+def test_windows_line_ends_stay():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, plan = _doc(tmp, PLAN, DOC.replace("\n", "\r\n").encode())
+        stage = src.parent / "stage"
+        assert _say(["split", src, "--plan", plan, "--out", stage])[0] == 0
+        assert _say(["verify", "--manifest", stage / "manifest.json"])[0] == 0
+        assert _say(["apply", "--manifest", stage / "manifest.json", "--yes"])[0] == 0
+        for f in [src] + [src.parent / p for p in PLAN["parts"]]:
+            raw = f.read_bytes()
+            assert raw.count(b"\n") == raw.count(b"\r\n") > 0, f
+        assert next(src.parent.glob("NOTES.md.bak-*")).read_bytes() == DOC.replace("\n", "\r\n").encode()
+
+
+def test_bad_plans_and_missing_files_are_one_line():
+    for plan in (dict(PLAN, pointer="see {x}"), dict(PLAN, pointer="see {"), dict(PLAN, pointer="a\nb"), dict(PLAN, parts={}), [], {"parts": {"a.md": []}}):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, p = _doc(tmp, plan)
+            rc, err = _say(["split", src, "--plan", p, "--out", src.parent / "stage"])
+            assert rc == 2 and err.count("\n") == 1 and not (src.parent / "stage").exists(), (plan, err)
+    assert _say(["sections", "/no/such/file.md"])[0] == 2
+    assert _say(["verify", "--manifest", "/no/such/manifest.json"])[0] == 2
+
+
+def test_verify_fails_when_the_staged_original_was_changed():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, stage = setup(tmp)
+        (stage / "original.md").write_text("")
+        assert _say(["verify", "--manifest", stage / "manifest.json"])[0] == 1
