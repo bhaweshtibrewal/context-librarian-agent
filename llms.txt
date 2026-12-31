@@ -1,6 +1,6 @@
 # Context Librarian Agent
 
-> Context Librarian Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Free under Apache-2.0.
+> Context Librarian Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Make a huge CLAUDE.md short without losing a single line. Splits the file into a short loader plus topic parts word for word, so only the general rules load every time, then proves no line was lost or duplicated. Free under Apache-2.0.
 
 Context Librarian Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/context-librarian-agent. Apache-2.0. See NOTICE.
