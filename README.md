@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Context Librarian Agent: Split an always-loaded instruction file without losing a line. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Context Librarian Agent: Make a huge CLAUDE.md short without losing a single line. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Context Librarian Agent: AI agent skill for Claude, ChatGPT and Gemini
