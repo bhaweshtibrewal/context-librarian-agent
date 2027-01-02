@@ -2,28 +2,23 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
 title: "Context Librarian Agent"
-abstract: "Context Librarian Agent: an open-source AI crew member for Claude Code and any agent that reads AGENTS.md. Job title: Context Librarian. It splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Apache-2.0."
+abstract: "Context Librarian Agent: an open-source AI crew member for any AI assistant or agent, including any that reads AGENTS.md. Job title: Context Librarian. It splits an always-loaded instruction file into a short loader plus topic parts word for word, then proves no line was lost or duplicated. Apache-2.0."
 authors:
   - given-names: "Bhawesh"
     family-names: "Tibrewal"
 repository-code: "https://github.com/bhaweshtibrewal/context-librarian-agent"
 url: "https://github.com/bhaweshtibrewal/ai-agents"
 license: Apache-2.0
-version: "0.5.2"
-date-released: 2027-01-01
+version: "0.5.3"
+date-released: 2027-01-02
 keywords:
   - "Context Librarian AI agent"
   - "context engineering"
   - "instruction file splitter"
   - "agent memory hygiene"
   - "context librarian agent skill"
-  - "Claude Code skill"
+  - "AI agent skill"
   - "AI crew member"
   - "open-source AI agent"
-  - "AI agent skill"
   - "Agent Skills format"
-  - "Claude skill"
-  - "ChatGPT skill"
-  - "Gemini skill"
-  - "Codex skill"
   - "AGENTS.md"
