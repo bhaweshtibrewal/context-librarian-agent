@@ -209,3 +209,54 @@ def test_verify_fails_when_the_staged_original_was_changed():
         src, stage = setup(tmp)
         (stage / "original.md").write_text("")
         assert _say(["verify", "--manifest", stage / "manifest.json"])[0] == 1
+
+
+# Found by running the script on ordinary files on 2027-01-02.
+def _heads(text):
+    return [h for h, _, _ in lean_split.sections(text.splitlines())[1]]
+
+
+def test_every_kind_of_code_fence_is_a_fence():
+    assert _heads("## A\n~~~md\n## sample\n~~~\n## B") == ["A", "B"]
+    assert _heads("## A\n````md\n```\n## sample\n```\n````\n## B") == ["A", "B"]
+    assert _heads("## A\n```\n~~~\n```\n## B") == ["A", "B"]
+    assert _heads("## A\n- step\n    ```sh\n    ## note\n    ```\n## B") == ["A", "B"]
+
+
+def test_code_on_one_line_opens_no_fence():
+    assert _heads("## A\n```npm test``` runs it\n## Never\nno push\n## C") == ["A", "Never", "C"]
+    with tempfile.TemporaryDirectory() as tmp:
+        src, plan = _doc(tmp, {"parts": {"a.md": ["A"]}}, "## A\n```npm test``` runs it\n## Never\nno push\n")
+        assert _say(["split", src, "--plan", plan, "--out", src.parent / "stage"])[0] == 0
+        assert "no push" in (src.parent / "stage" / "NOTES.md").read_text()
+
+
+def test_a_manifest_of_something_else_is_no_earlier_split():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, plan = _doc(tmp, PLAN)
+        web = src.parent / "web"
+        web.mkdir()
+        for body in ('{"name": "My app"}', "[]", "not json"):
+            (web / "manifest.json").write_text(body)
+            rc, err = _say(["split", src, "--plan", plan, "--out", web])
+            assert rc == 2 and "no earlier split" in err and (web / "manifest.json").read_text() == body, err
+
+
+def test_a_second_split_keeps_files_the_first_one_did_not_write():
+    with tempfile.TemporaryDirectory() as tmp:
+        src, stage = setup(tmp)
+        plan = src.parent / "plan.json"
+        assert _say(["split", src, "--plan", plan, "--out", stage])[0] == 0
+        (stage / "mine.md").write_text("mine")
+        plan.write_text(json.dumps({"parts": {"mine.md": ["Style"]}}))
+        rc, err = _say(["split", src, "--plan", plan, "--out", stage])
+        assert rc == 2 and "mine.md" in err and (stage / "mine.md").read_text() == "mine", err
+
+
+def test_a_cap_in_bytes_is_seen_when_letters_take_more_than_one():
+    with tempfile.TemporaryDirectory() as tmp:
+        src = pathlib.Path(tmp, "N.md")
+        src.write_bytes(("## A\n" + "नियम\n" * 100).encode())
+        out = run(["sections", str(src), "--budget", "1000"])[1]
+        assert "1305 bytes" in out and "305 over" in out, out
+        assert "bytes" not in run(["sections", str(src), "--budget", "1305"])[1]

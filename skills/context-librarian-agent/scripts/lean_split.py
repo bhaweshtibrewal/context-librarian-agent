@@ -61,13 +61,21 @@ def safe_part(part):
     return str(Path(text))
 
 
+def fence_after(line, fence):
+    """The open code fence after this line ("" when none is open). Only a bare fence of the same sign and at least its length closes it."""
+    text = line.strip()
+    run = text[:len(text) - len(text.lstrip(text[0]))] if text and text[0] in "`~" else ""
+    if fence:
+        return "" if run == text and run[:1] == fence[0] and len(run) >= len(fence) else fence
+    return run if len(run) >= 3 and not (run[0] == "`" and "`" in text[len(run):]) else ""
+
+
 def sections(lines):
     """Return (preamble_end, [(heading_text, start, end)]) for `##` headings outside code fences."""
-    heads, fence = [], False
+    heads, fence = [], ""
     for i, line in enumerate(lines):
-        if line.lstrip().startswith("```"):
-            fence = not fence
-        elif not fence and line.startswith("## "):
+        before, fence = fence, fence_after(line, fence)
+        if not before and not fence and line.startswith("## "):
             heads.append((line[3:].strip(), i))
     out = []
     for k, (text, start) in enumerate(heads):
@@ -92,7 +100,19 @@ def cmd_sections(args):
         print(f"{size:>8} chars  {end - start:>4} lines  ## {text}")
     if args.budget and total > args.budget:
         print(f"over budget by {total - args.budget} chars: move the largest topic-only sections first")
+    size = sum(len(line.encode("utf-8")) + 1 for line in lines)
+    if args.budget and size > max(args.budget, total):
+        print(f"the file is {size} bytes: {size - args.budget} over if your limit counts bytes")
     return 0
+
+
+def earlier_split(out):
+    """The files an earlier split wrote into this folder. None of them when its manifest is missing or belongs to something else."""
+    try:
+        m, _ = load_manifest(out / "manifest.json")
+    except (OSError, ValueError, Refused):
+        return set()
+    return {out / "manifest.json"} | {out / name for name in m["files"]["parts"] + [m["files"]["loader"], m["original_copy"]]}
 
 
 def cmd_split(args):
@@ -141,10 +161,9 @@ def cmd_split(args):
     for dest in here:
         if dest.resolve() in inputs:
             raise Refused(f"--out would overwrite {dest}")
-    if not (out / "manifest.json").exists():
-        taken = [str(d) for d in here if d.exists()]
-        if taken:
-            raise Refused("--out holds files that are no earlier split: " + ", ".join(taken))
+    taken = [str(d) for d in here if d.exists() and d not in earlier_split(out)]
+    if taken:
+        raise Refused("--out holds files that are no earlier split: " + ", ".join(taken))
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, out / "original.md")  # first the copy, then everything else
     loader, parts, connecting = [], {p: [] for p in plan.get("parts", {})}, []

@@ -2,6 +2,17 @@
 
 All notable changes to Context Librarian Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+- Fixed: `lean_split.py` knew only one kind of code fence. A `## ` line inside a `~~~` fence or inside a fence of four backticks
+  was taken for a heading, so a split could cut a code example in two.
+- Fixed: a line that starts with code in three backticks and goes on with text hid every heading after it. The next section, even one
+  with "never" rules, moved out of the loader together with the one you named. Verify still said PASS, because no line was lost.
+- Fixed: `split` took any `manifest.json` in the `--out` folder for an earlier split and wrote over the files there, also over the
+  manifest of a web app. Only files that an earlier split wrote are replaced now.
+- Fixed: `sections --budget` counts characters, but many limits count bytes. In Hindi or Chinese a file can be over such a limit and
+  look fine. The script says it in one more line now.
+
 ## v0.5.3
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.
